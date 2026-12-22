@@ -1,0 +1,7 @@
+These files go inside D:\pjproject after you download a fresh copy of pjproject.
+
+pjlib\include\pj\config_site.h   copy to D:\pjproject\pjlib\include\pj\config_site.h
+Directory.Build.props            copy to D:\pjproject
+telrei-toolset.props             copy to D:\pjproject
+
+Then build pjproject (Release, x64) before building the Telrei app.

@@ -1,0 +1,13 @@
+Telrei desktop app
+Copyright (c) 2026 Telrei Technologies LLC
+https://telrei.com
+
+Telrei is based on MicroSIP 3.23.7 (www.microsip.org), copyright MicroSIP
+and its contributors, and on the PJSIP library (www.pjsip.org).
+
+This program is free software; you can redistribute it and/or modify it
+under the terms of the GNU General Public License version 2. See
+License.txt in this folder for the full terms. It comes with NO WARRANTY.
+
+Source code: the complete source code for this version is available at no
+charge. Ask for it through https://telrei.com and we will send it to you.

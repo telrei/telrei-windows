@@ -1,0 +1,8 @@
+<Solution>
+  <Configurations>
+    <Platform Name="ARM64" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="microsip.vcxproj" Id="bb46a3fd-3e25-44bf-9ded-36a8e838a095" />
+</Solution>

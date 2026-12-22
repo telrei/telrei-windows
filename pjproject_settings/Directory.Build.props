@@ -1,0 +1,6 @@
+<Project>
+  <!-- Telrei: make every project use the Visual Studio 2026 compiler -->
+  <PropertyGroup>
+    <ForceImportBeforeCppProps>$(MSBuildThisFileDirectory)telrei-toolset.props</ForceImportBeforeCppProps>
+  </PropertyGroup>
+</Project>

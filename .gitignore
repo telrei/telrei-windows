@@ -1,0 +1,9 @@
+x64/
+*.user
+.vs/
+*.obj
+*.pdb
+*.ini
+*_log*.txt
+installer/files/
+*.exe
