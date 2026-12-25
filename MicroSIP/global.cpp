@@ -1033,20 +1033,7 @@ static DWORD WINAPI URLGetAsyncThread(LPVOID lpParam)
                     (dwServiceType == AFX_INET_SERVICE_HTTPS ? INTERNET_FLAG_SECURE : 0) |
                     (!strUsername.IsEmpty() && !strPassword.IsEmpty() ? INTERNET_FLAG_KEEP_CONNECTION : 0)
                 );
-                // Telrei: requests to Telrei servers must show a valid certificate (no exceptions);
-                // other addresses keep MicroSIP's relaxed check
-                CString telreiHost = strServer;
-                telreiHost.MakeLower();
-                bool telreiStrict = telreiHost == _T("telrei.com") || telreiHost.Right(11) == _T(".telrei.com");
-                if (dwServiceType == AFX_INET_SERVICE_HTTPS && !telreiStrict) {
-                    pFile->SetOption(INTERNET_OPTION_SECURITY_FLAGS,
-                        SECURITY_FLAG_IGNORE_CERT_CN_INVALID |
-                        SECURITY_FLAG_IGNORE_CERT_DATE_INVALID |
-                        SECURITY_FLAG_IGNORE_UNKNOWN_CA |
-                        SECURITY_FLAG_IGNORE_WRONG_USAGE |
-                        SECURITY_FLAG_IGNORE_REVOCATION
-                    );
-                }
+                // Telrei: every https address must show a valid certificate, no exceptions
                 if (!strUsername.IsEmpty() && !strPassword.IsEmpty()) {
                     pFile->SetOption(INTERNET_OPTION_USERNAME, const_cast<LPTSTR>(strUsername.GetString()), strUsername.GetLength());
                     pFile->SetOption(INTERNET_OPTION_PASSWORD, const_cast<LPTSTR>(strPassword.GetString()), strPassword.GetLength());

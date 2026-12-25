@@ -2,7 +2,7 @@ Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
 !define APP "Telrei"
-!define VER "1.0.3"
+!define VER "1.0.4"
 !define PUB "Telrei Technologies LLC"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Telrei"
 Name "${APP}"

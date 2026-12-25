@@ -41,8 +41,55 @@ static LONGLONG FileSize(const wchar_t* name)
     return size.QuadPart;
 }
 
+// Telrei: the saved password is locked by Windows (DPAPI) to this user on this computer.
+// "dp1:" marks that format. Older saves are still read once and then saved again this way.
+#define TELREI_DPAPI_PREFIX _T("dp1:")
+
+static bool TelreiProtect(const CString& plain, CString& out)
+{
+    DATA_BLOB in = { (DWORD)((plain.GetLength() + 1) * sizeof(TCHAR)), (BYTE*)(LPCTSTR)plain };
+    DATA_BLOB blob = { 0, NULL };
+    if (!CryptProtectData(&in, L"Telrei", NULL, NULL, NULL, CRYPTPROTECT_UI_FORBIDDEN, &blob)) {
+        return false;
+    }
+    CByteArray data;
+    data.SetSize(blob.cbData);
+    memcpy(data.GetData(), blob.pbData, blob.cbData);
+    LocalFree(blob.pbData);
+    out = TELREI_DPAPI_PREFIX + MSIP::Bin2String(&data);
+    return true;
+}
+
+static bool TelreiUnprotect(const CString& saved, CString& plain)
+{
+    CByteArray data;
+    MSIP::String2Bin(saved.Mid((int)_tcslen(TELREI_DPAPI_PREFIX)), &data);
+    if (data.IsEmpty()) {
+        return false;
+    }
+    DATA_BLOB in = { (DWORD)data.GetSize(), data.GetData() };
+    DATA_BLOB blob = { 0, NULL };
+    if (!CryptUnprotectData(&in, NULL, NULL, NULL, NULL, CRYPTPROTECT_UI_FORBIDDEN, &blob)) {
+        return false;
+    }
+    plain = CString((LPCTSTR)blob.pbData, (int)(blob.cbData / sizeof(TCHAR)) - 1);
+    SecureZeroMemory(blob.pbData, blob.cbData);
+    LocalFree(blob.pbData);
+    return true;
+}
+
+// Returns false when the value has to be saved again in the current format
 bool IniDecrypt(CString& str)
 {
+    if (str.Left((int)_tcslen(TELREI_DPAPI_PREFIX)) == TELREI_DPAPI_PREFIX) {
+        CString plain;
+        if (!TelreiUnprotect(str, plain)) {
+            // the settings file came from another computer or user: ask for the password again
+            plain.Empty();
+        }
+        str = plain;
+        return true;
+    }
     if (!str.IsEmpty()) {
         bool res = false;
         CByteArray arPassword;
@@ -52,7 +99,8 @@ bool IniDecrypt(CString& str)
         if (crypto.DeriveKey(key)) {
             try {
                 if (crypto.Decrypt(arPassword, str)) {
-                    res = true;
+                    // Telrei: read with the old program wide key, save it again the new way
+                    res = false;
                 }
             }
             catch (CArchiveException* e) {
@@ -67,16 +115,9 @@ bool IniDecrypt(CString& str)
 CString IniEncrypt(CString str)
 {
     CString res;
-    MFC::CCrypto crypto;
-    CByteArray arPassword;
-    CString key = (LPCTSTR)_GLOBAL_KEY;
-    if (!str.IsEmpty() && crypto.DeriveKey(key)
-        && crypto.Encrypt(str, arPassword)
-        ) {
-        res = MSIP::Bin2String(&arPassword);
-    }
-    else {
-        res = str;
+    if (!str.IsEmpty() && !TelreiProtect(str, res)) {
+        // never write the password in plain text, the app asks for it again next time
+        res.Empty();
     }
     return res;
 }

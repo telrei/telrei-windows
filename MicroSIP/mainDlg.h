@@ -83,6 +83,7 @@ public:
     CString dialNumberDelayed;
     pjsua_call_id autoAnswerTimerCallId = PJSUA_INVALID_ID;
     pjsua_call_id autoAnswerPlayCallId = PJSUA_INVALID_ID;
+    pjsua_call_id telreiPageMutedCallId = PJSUA_INVALID_ID; // Telrei: the page that turned the microphone off
     pjsua_call_id forwardingTimerCallId = PJSUA_INVALID_ID;
 
     pjsua_player_id playerId = PJSUA_INVALID_ID;
@@ -152,6 +153,7 @@ public:
 
     void UsersDirectoryLoad(bool update = false);
     afx_msg LRESULT onUsersDirectoryLoaded(WPARAM wParam, LPARAM lParam);
+    afx_msg LRESULT onTelreiPageEnd(WPARAM wParam, LPARAM lParam);
     LRESULT onShortcutsURLLoaded(WPARAM wParam, LPARAM lParam);
     void ShortcutsURLLoad();
     afx_msg LRESULT onCustomLoaded(WPARAM wParam, LPARAM lParam);

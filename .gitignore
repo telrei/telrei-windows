@@ -5,5 +5,5 @@ x64/
 *.pdb
 *.ini
 *_log*.txt
-installer/files/
+installer/files/Telrei.exe
 *.exe

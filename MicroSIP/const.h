@@ -19,8 +19,8 @@
 
 #pragma once
 // Telrei version (the app is based on MicroSIP 3.23.7)
-#define _GLOBAL_VERSION "1.0.3"
-#define _GLOBAL_VERSION_COMMA 1,0,3,0
+#define _GLOBAL_VERSION "1.0.4"
+#define _GLOBAL_VERSION_COMMA 1,0,4,0
 #define _GLOBAL_TIMESTAMP 1795707591
 #define _GLOBAL_KEY "*********"
 // #define _GLOBAL_VIDEO   (Telrei: audio only)

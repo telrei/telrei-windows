@@ -262,6 +262,9 @@ static void on_call_state(pjsua_call_id call_id, pjsip_event* e)
     if (call_info->state == PJSIP_INV_STATE_NULL) {
         goto on_call_state_exit;
     }
+    if (call_info->state == PJSIP_INV_STATE_DISCONNECTED) {
+        ::PostMessage(mainDlg->m_hWnd, UM_TELREI_PAGE_END, (WPARAM)call_id, 0);
+    }
     if (call_info->state == PJSIP_INV_STATE_DISCONNECTED && call_info->last_status == 481) {
         goto on_call_state_exit;
     }
@@ -1910,6 +1913,7 @@ BEGIN_MESSAGE_MAP(MainDlg, CBaseDialog)
     ON_MESSAGE(UM_ON_BUDDY_STATE, onBuddyState)
     ON_MESSAGE(UM_ON_DTMF_DIGIT, onDTMFDigit)
     ON_MESSAGE(UM_USERS_DIRECTORY, onUsersDirectoryLoaded)
+    ON_MESSAGE(UM_TELREI_PAGE_END, onTelreiPageEnd)
     ON_MESSAGE(UM_CUSTOM, onCustomLoaded)
     ON_MESSAGE(UM_RESTART, OnRestart)
     ON_MESSAGE(UM_RECREATE, OnRecreate)
@@ -3826,6 +3830,9 @@ void MainDlg::PJCreateRaw()
             pjsua_transport_create(PJSIP_TRANSPORT_TCP, &cfg, &transport_tcp);
         }
         cfg.port = MACRO_ENABLE_LOCAL_ACCOUNT ? 5061 : 0;
+        // Telrei: the server must prove who it is: a valid certificate, for the exact host the app connects to
+        cfg.tls_setting.verify_server = PJ_TRUE;
+        cfg.tls_setting.proto = PJ_SSL_SOCK_PROTO_TLS1_2 | PJ_SSL_SOCK_PROTO_TLS1_3;
         status = pjsua_transport_create(PJSIP_TRANSPORT_TLS, &cfg, &transport_tls);
         if (status != PJ_SUCCESS && cfg.port) {
             cfg.port = 0;
@@ -5423,6 +5430,13 @@ LRESULT MainDlg::onCallAnswer(WPARAM wParam, LPARAM lParam)
                 call_setting.vid_cnt = 0;
 #endif
                 msip_set_sound_device(msip_audio_output);
+                // Telrei: a page or bell that is answered by itself must never open the microphone.
+                // The user can still turn it on during the page.
+                call_user_data* telreiPageData = (call_user_data*)pjsua_call_get_user_data(call_id);
+                if (telreiPageData && telreiPageData->autoAnswer && !pageDialer->muteInput) {
+                    telreiPageMutedCallId = call_id;
+                    pageDialer->MuteInput(true);
+                }
                 if (pjsua_call_answer2(call_id, &call_setting, 200, NULL, NULL) == PJ_SUCCESS) {
                     callIdIncomingIgnore = MSIP::PjToStr(&call_info.call_id);
                 }
@@ -5807,6 +5821,18 @@ static CString TelreiDirectoryUrl()
     url += _T("&ts=") + ts;
     url += _T("&token=") + token;
     return url;
+}
+
+// Telrei: the page is over, so the microphone goes back to how it was
+LRESULT MainDlg::onTelreiPageEnd(WPARAM wParam, LPARAM lParam)
+{
+    if (telreiPageMutedCallId != PJSUA_INVALID_ID && telreiPageMutedCallId == (pjsua_call_id)wParam) {
+        telreiPageMutedCallId = PJSUA_INVALID_ID;
+        if (pageDialer->muteInput) {
+            pageDialer->MuteInput(false);
+        }
+    }
+    return 0;
 }
 
 LRESULT MainDlg::onUsersDirectoryLoaded(WPARAM wParam, LPARAM lParam)
