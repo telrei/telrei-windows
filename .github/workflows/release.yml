@@ -1,0 +1,54 @@
+name: Release (puts the Windows app on telrei.com)
+
+# Started by hand only: Actions, this workflow, Run workflow.
+# telrei.com/download always points to the newest release, so the website never has to change.
+on:
+  workflow_dispatch:
+    inputs:
+      which:
+        description: Which version should clients get?
+        type: choice
+        default: 1.0.3 (what clients have today)
+        options:
+          - 1.0.3 (what clients have today)
+          - newest test build
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the installer on the release page
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WHICH: ${{ inputs.which }}
+        run: |
+          set -euo pipefail
+          case "$WHICH" in
+            1.0.3*)
+              V=1.0.3; AT=bd5c8a6
+              curl -fsSL --retry 3 -o Telrei-Setup.exe https://telrei.com/downloads/Telrei-Setup-1.0.3.exe
+              echo "900a077207e34a9be1595c1d55c10e2648f309d5f0401b4ac3b60dad6d8fdf67  Telrei-Setup.exe" | sha256sum -c -
+              ;;
+            newest*)
+              V=$(tr -d '\r' < MicroSIP/const.h | sed -n 's/^#define _GLOBAL_VERSION "\([0-9.]*\)".*/\1/p' | head -n 1); AT=$GITHUB_SHA
+              gh release download test-build -p Telrei-Windows-test.exe
+              mv Telrei-Windows-test.exe Telrei-Setup.exe
+              ;;
+          esac
+          [ -n "$V" ]; ls -l Telrei-Setup.exe; sha256sum Telrei-Setup.exe
+          echo "Version $V"
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then echo "Check only, nothing released"; exit 0; fi
+          if gh release view "v$V" >/dev/null 2>&1; then
+            gh release edit "v$V" --latest
+            echo "Version $V was released before, clients get it again" >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh release create "v$V" Telrei-Setup.exe --target "$(gh api "repos/$GITHUB_REPOSITORY/commits/$AT" --jq .sha)" --latest \
+              --title "Telrei for Windows $V" \
+              --notes "Telrei phone app for Windows 10 and Windows 11, 64 bit. Based on MicroSIP, free software under the GNU General Public License version 2. The source code of this version is in this repository."
+            echo "Done. Clients now get Telrei for Windows $V" >> "$GITHUB_STEP_SUMMARY"
+          fi
