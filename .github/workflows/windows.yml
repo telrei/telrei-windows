@@ -2,7 +2,7 @@ name: Build Telrei for Windows
 
 on:
   push:
-    branches: [main, build-setup]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -79,28 +79,6 @@ jobs:
           $bmp.Save("$pwd\screen.png")
           Stop-Process $p
 
-      - name: Check the server certificate test (side branch only)
-        if: github.ref == 'refs/heads/build-setup'
-        shell: pwsh
-        run: |
-          $exe = "$env:ProgramFiles\Telrei\Telrei.exe"; $dir = "$env:APPDATA\Telrei"
-          $hosts = "$env:SystemRoot\System32\drivers\etc\hosts"
-          foreach ($t in 'right server', 'wrong server') {
-            Get-ChildItem "$env:APPDATA\Telrei", "$env:LOCALAPPDATA\Telrei" -Recurse -File -ErrorAction SilentlyContinue | Remove-Item -Force
-            New-Item -ItemType Directory -Force $dir | Out-Null
-            "[Settings]`r`naccountId=1`r`nenableLog=1`r`n[Account1]`r`nlabel=201`r`nserver=`r`ndomain=telrei.telrei.com`r`nusername=201`r`npassword=not-a-real-password`r`ntransport=tls`r`n" | Set-Content -Encoding unicode "$dir\Telrei.ini"
-            if ($t -eq 'wrong server') {
-              # the name now leads to another machine, whose certificate is for another name
-              $ip = (Resolve-DnsName edge2.telrei.com -Type A | Where-Object IPAddress | Select-Object -First 1).IPAddress
-              Add-Content $hosts "`n$ip edge1.telrei.com"; ipconfig /flushdns | Out-Null
-            }
-            $p = Start-Process $exe -PassThru; Start-Sleep 14; Stop-Process $p; Start-Sleep 1
-            "==== $t"
-            Get-ChildItem $dir, "$env:LOCALAPPDATA\Telrei" -Recurse -File | ForEach-Object { "$($_.FullName) $($_.Length)" }
-            Get-ChildItem "$env:LOCALAPPDATA\Telrei", $dir -Recurse -Filter *log* -File | Get-Content | Select-String 'tls|SSL|certif|SIP/2.0 [0-9]|registration|Telrei server' | Select-Object -First 40
-            "password line: " + ((Get-Content "$dir\Telrei.ini" | Select-String '^password=') -replace '(password=.{0,6}).*','$1...')
-          }
-
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -110,7 +88,6 @@ jobs:
             screen.png
 
       - name: Put it on the test build page
-        if: github.ref == 'refs/heads/main'
         shell: bash
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
@@ -118,4 +95,4 @@ jobs:
           cp telrei/installer/Telrei-Setup-*.exe Telrei-Windows-test.exe
           cd telrei
           gh release view test-build >/dev/null 2>&1 || gh release create test-build --prerelease --title "Telrei for Windows test build" --notes "Newest test build of the Telrei Windows app. The installer is not signed yet, so Windows shows a warning."
-          gh release upload test-build ../Telrei-Windows-test.exe --clobber
+          gh release upload test-build ../Telrei-Windows-test.exe ../screen.png --clobber
